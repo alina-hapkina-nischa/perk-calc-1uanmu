@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1feed Perk Package Calculator</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --border: rgba(55, 53, 47, 0.09);
+    --border-strong: rgba(55, 53, 47, 0.16);
+    --text: #37352f;
+    --text-secondary: #6b6b64;
+    --text-tertiary: #9b9a93;
+    --accent: #2383e2;
+    --accent-bg: #e7f3fb;
+    --accent-text: #0b6bbe;
+    --success-bg: #ddedea;
+    --success-text: #0f6e56;
+    --disabled: #f1efe8;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .header .subtitle {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-left: auto;
+  }
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 12px;
+  }
+  .card-highlight {
+    border: 2px solid var(--accent);
+  }
+  .card-total {
+    background: var(--accent-bg);
+    border: none;
+  }
+  .section-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-label.info { color: var(--accent-text); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .field label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .slider-row input[type="range"] { flex: 1; }
+  .slider-value {
+    font-size: 16px;
+    font-weight: 500;
+    min-width: 42px;
+    text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input[type="number"] {
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 6px 10px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+    outline: none;
+  }
+  input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-bg);
+  }
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .perk-row {
+    display: grid;
+    grid-template-columns: 20px 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .perk-row:last-child { border-bottom: none; }
+  .perk-row.disabled span:not(.tier-pill) { color: var(--text-tertiary); }
+  .perk-label { font-size: 14px; }
+  .tier-group { display: flex; gap: 4px; }
+  .tier-pill {
+    padding: 3px 10px;
+    font-size: 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    user-select: none;
+    color: var(--text-tertiary);
+    transition: all 0.15s;
+    border: 0.5px solid transparent;
+  }
+  .tier-pill:hover { background: var(--disabled); }
+  .tier-pill.active {
+    background: var(--accent-bg);
+    color: var(--accent-text);
+  }
+  .tier-pill.flat {
+    color: var(--text-tertiary);
+    cursor: default;
+  }
+  .tier-pill.flat:hover { background: transparent; }
+  .row-total {
+    font-size: 13px;
+    color: var(--text-secondary);
+    min-width: 80px;
+    text-align: right;
+  }
+  .food-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .food-btn {
+    padding: 6px 14px;
+    font-size: 13px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    color: var(--text);
+    font-family: var(--font);
+    transition: all 0.15s;
+  }
+  .food-btn:hover { background: var(--disabled); }
+  .food-btn.active {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .helper {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin: 6px 0 0;
+  }
+  .equipment-row {
+    display: grid;
+    grid-template-columns: 130px 80px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .subtotal-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 10px 0 0;
+    border-top: 0.5px dashed var(--border-strong);
+    margin-top: 6px;
+  }
+  .subtotal-row .value {
+    font-weight: 500;
+    color: var(--accent-text);
+  }
+  .home-office-row {
+    display: grid;
+    grid-template-columns: 220px 80px 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .totals-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+  .total-item .label {
+    font-size: 12px;
+    color: var(--accent-text);
+    margin: 0;
+  }
+  .total-item .value {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 4px 0 0;
+    color: var(--accent-text);
+  }
+  .grand-total {
+    border-top: 0.5px solid rgba(11, 107, 190, 0.25);
+    margin-top: 14px;
+    padding-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--accent-text);
+  }
+  .grand-total .value { font-weight: 600; }
+  .presets {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-family: var(--font);
+  }
+  .preset-btn:hover { background: var(--disabled); color: var(--text); }
+  .preset-btn.active {
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+  .warn {
+    color: #b34500;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  @media (max-width: 640px) {
+    .grid-2, .totals-grid { grid-template-columns: 1fr; }
+    .equipment-row, .home-office-row { grid-template-columns: 1fr 80px auto; }
+    .equipment-row .tier-group, .home-office-row .tier-group { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>🧮 Perk package calculator</h1>
+    <span class="subtitle">1feed · UK</span>
+  </div>
+
+  <div class="presets">
+    <span style="font-size: 12px; color: var(--text-secondary); align-self: center; margin-right: 4px;">Quick preset:</span>
+    <button class="preset-btn" data-preset="A">A · Food-first</button>
+    <button class="preset-btn" data-preset="B">B · Balanced</button>
+    <button class="preset-btn" data-preset="C">C · Growth-first</button>
+    <button class="preset-btn" data-preset="D">D · Food, minimal L&D</button>
+    <button class="preset-btn" data-preset="reset">Reset</button>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Team (for recurring costs)</p>
+    <div class="grid-2">
+      <div class="field">
+        <label>Headcount</label>
+        <div class="slider-row">
+          <input type="range" min="1" max="30" value="15" id="headcount">
+          <span class="slider-value" id="headcount-val">15</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Remote share (skips office food)</label>
+        <div class="slider-row">
+          <input type="range" min="0" max="100" value="40" id="remote-share">
+          <span class="slider-value" id="remote-share-val">40%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Recurring perks</p>
+    <div id="perks-list"></div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Food (office days)</p>
+    <div class="food-buttons" id="food-buttons">
+      <button class="food-btn" data-food="20">£20/day</button>
+      <button class="food-btn active" data-food="25">£25/day</button>
+      <button class="food-btn" data-food="30">£30/day</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+      <input type="checkbox" id="group-order">
+      <label for="group-order" style="font-size: 13px; cursor: pointer;">Group order (cheaper: ~70% of individual rate)</label>
+    </div>
+    <p class="helper">Assumes 12 office days/month per office-based person.</p>
+  </div>
+
+  <div class="card card-highlight">
+    <p class="section-label info">💻 One-off: equipment (every new hire)</p>
+    <div id="equipment-list"></div>
+    <div class="subtotal-row">
+      <span style="color: var(--text-secondary);">Equipment subtotal (<span id="total-hires">15</span> hires)</span>
+      <span class="value" id="equipment-subtotal">£43,550</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">🏠 One-off: home-office setup (remote hires only)</p>
+    <div class="home-office-row">
+      <label style="font-size: 13px;">Of the <span id="total-hires-inline">15</span> above, how many remote?</label>
+      <input type="number" id="remote-hires" value="6" min="0">
+      <div class="tier-group" data-perk="home-office">
+        <span class="tier-pill active" data-value="1000">£1,000 low</span>
+        <span class="tier-pill" data-value="1500">£1,500 high</span>
+      </div>
+      <span class="row-total" id="home-office-total">£6,000</span>
+    </div>
+    <p class="warn" id="remote-warning" style="display: none;">Remote hires cannot exceed total new hires.</p>
+    <p class="helper">Home-office allowance only applies to fully remote hires.</p>
+  </div>
+
+  <div class="card card-total">
+    <p class="section-label info">Totals</p>
+    <div class="totals-grid">
+      <div class="total-item">
+        <p class="label">Per person / year</p>
+        <p class="value" id="per-person">£5,760</p>
+      </div>
+      <div class="total-item">
+        <p class="label">Team recurring / yr</p>
+        <p class="value" id="team-yearly">£86,400</p>
+      </div>
+      <div class="total-item">
+        <p class="label">One-off (equip + home)</p>
+        <p class="value" id="one-off-total">£49,550</p>
+      </div>
+    </div>
+    <div class="grand-total">
+      <span>Year 1 total (recurring + one-off)</span>
+      <span class="value" id="year-one-total">£135,950</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PERKS = [
+  { id: 'health', label: 'Private health insurance (UK)', low: 700, high: 700, defaultChecked: true, defaultTier: 'low', flat: true },
+  { id: 'ld', label: 'L&D budget', low: 1000, high: 1500, defaultChecked: true, defaultTier: 'high' },
+  { id: 'offsite', label: 'Annual offsite', low: 1500, high: 2500, defaultChecked: true, defaultTier: 'low' },
+  { id: 'mental', label: 'Mental health platform (Spill)', low: 600, high: 600, defaultChecked: true, defaultTier: 'low', flat: true },
+  { id: 'software', label: 'Software & AI tools', low: 300, high: 500, defaultChecked: true, defaultTier: 'low' },
+  { id: 'sick', label: 'Enhanced sick pay', low: 0, high: 0, defaultChecked: false, defaultTier: 'low', flat: true },
+  { id: 'cycle', label: 'Cycle-to-work / holiday 21→25', low: 0, high: 0, defaultChecked: false, defaultTier: 'low', flat: true }
+];
+
+const EQUIPMENT = [
+  { id: 'general', label: 'General hires', low: 2150, high: 2700, defaultCount: 10, defaultTier: 'low' },
+  { id: 'engineer', label: 'Engineers', low: 4450, high: 4450, defaultCount: 4, defaultTier: 'low', flat: true },
+  { id: 'designer', label: 'Designers', low: 4250, high: 4250, defaultCount: 1, defaultTier: 'low', flat: true }
+];
+
+const PRESETS = {
+  A: { food: 30, groupOrder: false, ld: { checked: true, tier: 'low' }, software: { tier: 'low' }, health: { checked: false }, offsite: { checked: true, tier: 'low' } },
+  B: { food: 25, groupOrder: false, ld: { checked: true, tier: 'low' }, software: { tier: 'low' }, health: { checked: true }, offsite: { checked: true, tier: 'low' } },
+  C: { food: 20, groupOrder: false, ld: { checked: true, tier: 'high' }, software: { tier: 'high' }, health: { checked: true, tier: 'high' }, offsite: { checked: true, tier: 'high' } },
+  D: { food: 30, groupOrder: false, ld: { checked: true, tier: 'low' }, software: { tier: 'low' }, health: { checked: true }, offsite: { checked: true, tier: 'low' } }
+};
+
+const state = {
+  headcount: 15,
+  remoteShare: 40,
+  foodDay: 25,
+  groupOrder: false,
+  remoteHires: 6,
+  homeOfficeTier: 'low',
+  perks: {},
+  equipment: {}
+};
+
+PERKS.forEach(p => {
+  state.perks[p.id] = { checked: p.defaultChecked, tier: p.defaultTier };
+});
+EQUIPMENT.forEach(e => {
+  state.equipment[e.id] = { count: e.defaultCount, tier: e.defaultTier };
+});
+
+const fmt = (n) => '£' + Math.round(n).toLocaleString('en-GB');
+
+function renderPerks() {
+  const container = document.getElementById('perks-list');
+  container.innerHTML = '';
+  PERKS.forEach(p => {
+    const s = state.perks[p.id];
+    const row = document.createElement('div');
+    row.className = 'perk-row' + (!s.checked ? ' disabled' : '');
+    row.innerHTML = `
+      <input type="checkbox" ${s.checked ? 'checked' : ''} data-perk="${p.id}">
+      <span class="perk-label">${p.label}</span>
+      <div class="tier-group" data-perk="${p.id}">
+        ${p.flat
+          ? `<span class="tier-pill flat">${p.low === 0 ? '£0' : fmt(p.low)}</span>`
+          : `<span class="tier-pill ${s.tier === 'low' ? 'active' : ''}" data-value="low">${fmt(p.low)} low</span>
+             <span class="tier-pill ${s.tier === 'high' ? 'active' : ''}" data-value="high">${fmt(p.high)} high</span>`
+        }
+      </div>
+      <span class="row-total">${s.checked ? fmt(p[s.tier]) + '/yr' : '£0'}</span>
+    `;
+    container.appendChild(row);
+  });
+
+  container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', (e) => {
+      const id = e.target.dataset.perk;
+      state.perks[id].checked = e.target.checked;
+      renderPerks();
+      calc();
+    });
+  });
+  container.querySelectorAll('.tier-pill:not(.flat)').forEach(pill => {
+    pill.addEventListener('click', (e) => {
+      const id = e.target.parentElement.dataset.perk;
+      state.perks[id].tier = e.target.dataset.value;
+      renderPerks();
+      calc();
+    });
+  });
+}
+
+function renderEquipment() {
+  const container = document.getElementById('equipment-list');
+  container.innerHTML = '';
+  EQUIPMENT.forEach(e => {
+    const s = state.equipment[e.id];
+    const row = document.createElement('div');
+    row.className = 'equipment-row';
+    row.innerHTML = `
+      <label style="font-size: 13px;">${e.label}</label>
+      <input type="number" min="0" value="${s.count}" data-equip="${e.id}">
+      <div class="tier-group" data-equip="${e.id}">
+        ${e.flat
+          ? `<span class="tier-pill flat">${fmt(e.low)} flat</span>`
+          : `<span class="tier-pill ${s.tier === 'low' ? 'active' : ''}" data-value="low">${fmt(e.low)} low</span>
+             <span class="tier-pill ${s.tier === 'high' ? 'active' : ''}" data-value="high">${fmt(e.high)} high</span>`
+        }
+      </div>
+      <span class="row-total">${fmt(e[s.tier] * s.count)}</span>
+    `;
+    container.appendChild(row);
+  });
+
+  container.querySelectorAll('input[type="number"]').forEach(inp => {
+    inp.addEventListener('input', (ev) => {
+      const id = ev.target.dataset.equip;
+      state.equipment[id].count = Math.max(0, parseInt(ev.target.value) || 0);
+      renderEquipment();
+      calc();
+    });
+  });
+  container.querySelectorAll('.tier-pill:not(.flat)').forEach(pill => {
+    pill.addEventListener('click', (ev) => {
+      const id = ev.target.parentElement.dataset.equip;
+      state.equipment[id].tier = ev.target.dataset.value;
+      renderEquipment();
+      calc();
+    });
+  });
+}
+
+function calc() {
+  const perkTotal = PERKS.reduce((sum, p) => {
+    const s = state.perks[p.id];
+    return s.checked ? sum + p[s.tier] : sum;
+  }, 0);
+
+  const dayRate = state.groupOrder ? state.foodDay * 0.7 : state.foodDay;
+  const foodPerPersonYr = dayRate * 12 * 12;
+
+  const officeShare = (100 - state.remoteShare) / 100;
+  const foodTeamYr = foodPerPersonYr * state.headcount * officeShare;
+
+  const teamRecurring = perkTotal * state.headcount + foodTeamYr;
+  const perPerson = state.headcount > 0 ? teamRecurring / state.headcount : 0;
+
+  const totalHires = EQUIPMENT.reduce((s, e) => s + state.equipment[e.id].count, 0);
+  const equipmentTotal = EQUIPMENT.reduce((s, e) => {
+    const sc = state.equipment[e.id];
+    return s + e[sc.tier] * sc.count;
+  }, 0);
+
+  const remoteHires = Math.min(state.remoteHires, totalHires);
+  const homeOfficeRate = state.homeOfficeTier === 'low' ? 1000 : 1500;
+  const homeOfficeTotal = remoteHires * homeOfficeRate;
+
+  const oneOffTotal = equipmentTotal + homeOfficeTotal;
+  const yearOne = teamRecurring + oneOffTotal;
+
+  document.getElementById('per-person').textContent = fmt(perPerson);
+  document.getElementById('team-yearly').textContent = fmt(teamRecurring);
+  document.getElementById('one-off-total').textContent = fmt(oneOffTotal);
+  document.getElementById('year-one-total').textContent = fmt(yearOne);
+  document.getElementById('equipment-subtotal').textContent = fmt(equipmentTotal);
+  document.getElementById('total-hires').textContent = totalHires;
+  document.getElementById('total-hires-inline').textContent = totalHires;
+  document.getElementById('home-office-total').textContent = fmt(homeOfficeTotal);
+
+  const warn = document.getElementById('remote-warning');
+  warn.style.display = state.remoteHires > totalHires ? 'block' : 'none';
+}
+
+document.getElementById('headcount').addEventListener('input', (e) => {
+  state.headcount = parseInt(e.target.value);
+  document.getElementById('headcount-val').textContent = state.headcount;
+  calc();
+});
+document.getElementById('remote-share').addEventListener('input', (e) => {
+  state.remoteShare = parseInt(e.target.value);
+  document.getElementById('remote-share-val').textContent = state.remoteShare + '%';
+  calc();
+});
+document.getElementById('remote-hires').addEventListener('input', (e) => {
+  state.remoteHires = Math.max(0, parseInt(e.target.value) || 0);
+  calc();
+});
+document.getElementById('group-order').addEventListener('change', (e) => {
+  state.groupOrder = e.target.checked;
+  calc();
+});
+document.querySelectorAll('.food-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.food-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.foodDay = parseInt(btn.dataset.food);
+    calc();
+  });
+});
+document.querySelectorAll('[data-perk="home-office"] .tier-pill').forEach(pill => {
+  pill.addEventListener('click', (e) => {
+    document.querySelectorAll('[data-perk="home-office"] .tier-pill').forEach(p => p.classList.remove('active'));
+    e.target.classList.add('active');
+    state.homeOfficeTier = e.target.dataset.value === '1000' ? 'low' : 'high';
+    calc();
+  });
+});
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const preset = btn.dataset.preset;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+
+    if (preset === 'reset') {
+      PERKS.forEach(p => {
+        state.perks[p.id] = { checked: p.defaultChecked, tier: p.defaultTier };
+      });
+      state.foodDay = 25;
+      state.groupOrder = false;
+    } else {
+      btn.classList.add('active');
+      const config = PRESETS[preset];
+      state.foodDay = config.food;
+      state.groupOrder = config.groupOrder;
+      ['ld', 'software', 'health', 'offsite'].forEach(key => {
+        if (config[key]) {
+          if (config[key].checked !== undefined) state.perks[key].checked = config[key].checked;
+          if (config[key].tier) state.perks[key].tier = config[key].tier;
+        }
+      });
+    }
+
+    document.querySelectorAll('.food-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.food) === state.foodDay);
+    });
+    document.getElementById('group-order').checked = state.groupOrder;
+    renderPerks();
+    calc();
+  });
+});
+
+renderPerks();
+renderEquipment();
+calc();
+</script>
+</body>
+</html>
